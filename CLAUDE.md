@@ -15,7 +15,7 @@ Raspberry Pi 5 ADS-B ground station (Bangkok, Khlong Sam Wa). Three jobs:
 - RTL-SDR (RTL2832U) is the ONLY USB device, at uhubctl `-l 3 -p 2`.
 - Decoder `dump1090-mutability` (systemd/LSB). Feeder `fr24feed` (systemd). Bundled dump1090.
 - Data ports (localhost): 30003 SBS text, 30005 Beast, 8754 fr24 status.
-- Pixoo 64 IP 192.168.41.143. Station IP 192.168.41.241. journald is persistent.
+- Pixoo 64 IP is dynamic (see `pixoo/finder.py`; current one is in `/run/pixoo/status.json`). Station IP 192.168.41.241. journald is persistent.
 
 ## Proven / tested (source of truth — do NOT rewrite this logic without a reason)
 - Watchdog v2.1 full drill PASSED: 0 msgs → L1 restart → L2 `uhubctl` cycle → dongle
@@ -215,7 +215,7 @@ Raspberry Pi 5 ADS-B ground station (Bangkok, Khlong Sam Wa). Three jobs:
   flights it already knows (roster) — an unknown flight_number returns `applied:0, reason:"no such flight"`
   (that's normal for a test id like TG999, not an error). `ETA_INGEST_KEY` must be ASCII (a non-ASCII paste
   would break the HTTP header → daemon guards against it and skips rather than crash-looping).
-- `pixoo/{renderer,pages,main}.py` — Pixoo renderer (pixel fonts + `fontmode="1"` = no anti-alias),
+- `pixoo/{renderer,pages,main,finder}.py` — Pixoo renderer (pixel fonts + `fontmode="1"` = no anti-alias),
   page registry, push loop. Needs PixelOperator*.ttf in pixoo/. Pages: `feeder_status`, `uptime`,
   `next_flight`, `weather` (tha_inbound / flights_list kept but out of rotation). Frame rotation via `ROTATE` in main
   (0 = normal mount; 180 = upside-down mount — flip if the display reads inverted).
@@ -230,8 +230,22 @@ Raspberry Pi 5 ADS-B ground station (Bangkok, Khlong Sam Wa). Three jobs:
   the Pi itself was perfectly healthy and every other service kept running. Pinning the address in git
   means a code edit + PR + merge + waiting for autoupdate just to change one number; in the env file it
   is one line and a restart (same reasoning as MQTT_HOST when HA moved to Pi#2). The REAL fix is a DHCP
-  reservation on the router binding the Pixoo's MAC — this only makes the next move cheap to recover
-  from.
+  reservation on the router binding the Pixoo's MAC.
+  AUTO-FIND (`pixoo/finder.py`, stdlib): the backup for when that reservation is missing or the router/house
+  changes. `PIXOO_IP` is now only the address tried FIRST. When pushes have failed for `SEARCH_AFTER_SEC`
+  (60s) a daemon thread sweeps the Pi's own LAN once (TCP :80, ~12s for a /24) and the loop moves to the
+  address found; no match → retry after 60s, doubling up to 10 min. Everything that talks to the display
+  (push, reconnect, `buzz`, status.json) uses the loop's current `ip`, NOT `PIXOO_IP` — keep it that way.
+  - Networks come from `ip -j` at search time, limited to interfaces holding a default route (that is what
+    excludes docker0/br-*). Never hardcode a range: the house move changes it.
+  - A host is a Pixoo if `GET /get` says "Hello World divoom!" OR `POST /post {"Command":"Channel/GetIndex"}`
+    returns `error_code` 0 + `SelectIndex`. Both come from public third-party code, NOT confirmed on our
+    display yet — `python3 pixoo/finder.py` on the Pi (read-only) confirms it.
+  - Last good `{ip, mac}` is kept in `/home/arin/pixoo_last.json` (never commit it: public repo). Startup
+    tries env IP → remembered IP → env IP regardless. Several displays → the remembered MAC wins; if that
+    cannot decide, it draws on NEITHER and logs, because guessing means painting someone else's screen.
+  - `connect()` returns None instead of raising: a crash-loop at boot (power cut → new IP) would restart the
+    service before the search ever got its 60 seconds.
   DISPLAY LIVENESS: `mark_push_ok()` stamps `/run/pixoo/status.json` `{ts, ip}` on every SUCCESSFUL
   push (throttled to `PIXOO_STATUS_SEC`=30s — pushes happen `ANIM_FPS`/sec, which is far finer than
   anyone needs). Success is the right trigger because a dead service, a long run of failed pushes and a
@@ -400,6 +414,7 @@ Raspberry Pi 5 ADS-B ground station (Bangkok, Khlong Sam Wa). Three jobs:
   (TMD_TOKEN is also a GitHub repo secret, but only for the weather-probe workflow — Actions secrets never reach the Pi.)
   The same file also holds NON-secret host config that DHCP can move under us — `MQTT_HOST`, `PIXOO_IP` —
   so a device changing address is a one-line edit + restart, not a code change waiting on a merge.
+  (`PIXOO_IP` rarely needs even that: `pixoo/finder.py` finds the display again by itself.)
   (GCAL_ICS_URL is a private calendar link — treat as secret; anyone with it reads your calendar.)
 - Deploy model: the Pi runs `git pull`. Do not hand-edit files on the Pi.
   - GOTCHA: `fr24-watchdog.sh` runs from `/usr/local/bin/` and unit files from `/etc/systemd/system/` —
