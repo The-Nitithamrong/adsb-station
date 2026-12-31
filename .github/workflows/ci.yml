@@ -21,6 +21,10 @@ jobs:
       - name: Compile all Python (catch syntax errors)
         run: python -m py_compile $(git ls-files '*.py')
 
+      # stdlib only — the display and the pixoo/requests/PIL libs are simulated.
+      - name: Unit tests (display auto-find)
+        run: python -m unittest discover -s tests
+
       - name: Check shell scripts (bash -n)
         run: |
           for f in $(git ls-files '*.sh'); do

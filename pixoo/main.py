@@ -6,6 +6,7 @@ import requests
 from pixoo import Pixoo
 
 import renderer as R
+from finder import Finder
 from pages import PAGES, coffee_break, knock_off
 
 ENV_FILE   = "/etc/fr24-watchdog.env"   # config ร่วมกับ service อื่น (MQTT_HOST ก็อยู่ที่นี่)
@@ -47,8 +48,8 @@ COFFEE_BUZZ = {"Command": "Device/PlayBuzzer",
 # (.143 → .144) จอเลยดับเงียบครึ่งวันโดยไม่มีใครรู้ ขณะที่ Pi ยังทำงานปกติทุกอย่าง
 # ตรึงใน git = ต้องแก้โค้ด + merge + รอ autoupdate เพียงเพื่อเปลี่ยนตัวเลขเดียว
 # อยู่ใน env = แก้ไฟล์เดียวแล้ว restart จบ (แบบเดียวกับ MQTT_HOST ตอนย้าย HA ไป Pi#2)
-# ⚠️ ทางแก้ที่ถาวรจริงคือจอง DHCP (ผูก MAC ของจอกับ IP) ที่เราเตอร์ — ตัวนี้แค่ทำให้
-#    ตอนมันย้ายอีกครั้ง แก้ได้ใน 30 วินาทีโดยไม่ต้องแตะ repo
+# ⚠️ ทางแก้ที่ถาวรจริงคือจอง DHCP (ผูก MAC ของจอกับ IP) ที่เราเตอร์
+# ค่านี้คือ IP "ที่ลองก่อน" เท่านั้น — ถ้าส่งภาพไม่ได้ต่อเนื่อง finder.py จะหาจอในวงแลนแล้วย้ายไป IP ใหม่เอง
 def _env(key, default):
     try:
         with open(ENV_FILE) as f:
@@ -78,7 +79,7 @@ PIXOO_STATUS_SEC = 30         # throttle — push เกิด ANIM_FPS คร�
 _last_status_write = 0.0
 
 
-def mark_push_ok():
+def mark_push_ok(ip):
     global _last_status_write
     now = time.time()
     if now - _last_status_write < PIXOO_STATUS_SEC:
@@ -86,7 +87,7 @@ def mark_push_ok():
     _last_status_write = now
     try:
         with open(PIXOO_STATUS_F, "w") as f:
-            json.dump({"ts": int(now), "ip": PIXOO_IP}, f)   # ip ไว้ยืนยันว่าคุยกับเครื่องไหนอยู่
+            json.dump({"ts": int(now), "ip": ip}, f)   # ip ไว้ยืนยันว่าคุยกับเครื่องไหนอยู่
     except OSError:
         pass          # /run/pixoo ไม่มี (unit เก่ายังไม่มี RuntimeDirectory) — ห้ามให้เรื่องนี้ทำให้จอดับ
 
@@ -246,8 +247,20 @@ def coffee_enabled():
         return COFFEE_ENABLE
 
 
+def connect(ip):
+    # Pixoo() อาจคุยกับจอตั้งแต่ตอนสร้าง (แล้วแต่เวอร์ชัน lib) → จอไม่ตอบ = throw. คืน None แทนการล้มทั้ง
+    # service เพราะถ้า crash-loop ตั้งแต่ start (ไฟดับ → จอได้ IP ใหม่ → Pi บูตพร้อมกัน) finder จะไม่มีโอกาสได้ทำงานเลย
+    try:
+        return Pixoo(ip)
+    except (Exception, SystemExit) as e:
+        print("pixoo connect failed:", e, flush=True)
+        return None
+
+
 def main():
-    pixoo = Pixoo(PIXOO_IP)
+    finder = Finder()
+    ip = finder.first_ip(PIXOO_IP)      # IP ที่ใช้อยู่ตอนนี้ — ทุกที่ที่คุยกับจอต้องใช้ตัวนี้ ไม่ใช่ PIXOO_IP
+    pixoo = connect(ip)
     frames_per_refresh = max(1, int(REFRESH * ANIM_FPS))
     anim_sleep = 1.0 / ANIM_FPS
     fails = 0       # นับ push fail ติดกัน → ถึง PUSH_FAIL_RECONNECT แล้วสร้าง Pixoo() ใหม่
@@ -291,14 +304,14 @@ def main():
             if slot != last_slot:
                 if COFFEE_START_H * 60 <= mins <= COFFEE_END_H * 60 and not napping:
                     coffee_until = time.time() + COFFEE_SHOW_SEC
-                    buzz(PIXOO_IP)
+                    buzz(ip)
                 last_slot = slot
 
         # เลิกงาน: ครั้งเดียว/วัน เมื่อนาฬิกาถึง 22:00 → beep + โชว์หน้าเลิกงาน (ข้ามถ้า napping)
         today = f"{now_dt:%Y%m%d}"
         if today != last_knockoff_day and mins >= knockoff_min and not napping:
             knockoff_until = time.time() + KNOCKOFF_SHOW_SEC
-            buzz(PIXOO_IP)
+            buzz(ip)
             last_knockoff_day = today
 
         # ลำดับความสำคัญ: เลิกงาน > coffee > รอบหมุนปกติ
@@ -325,21 +338,29 @@ def main():
             if ROTATE:
                 img = img.rotate(ROTATE)                   # จอติดกลับหัว → หมุนชดเชย
             try:
+                if pixoo is None:
+                    raise ConnectionError(f"ยังต่อจอที่ {ip} ไม่ได้")
                 pixoo.draw_image(img)
                 pixoo.push()
                 fails = 0
-                mark_push_ok()
+                mark_push_ok(ip)
+                finder.up(ip)
             except Exception as e:
                 # Pixoo หลุด network (WiFi/router สะดุด, No route to host, timeout) → อย่า crash/spin เร็ว
                 fails += 1
                 print(f"pixoo push failed ({fails}):", e)
-                if fails >= PUSH_FAIL_RECONNECT:
-                    try:
-                        pixoo = Pixoo(PIXOO_IP)   # สร้างใหม่ = reconnect + reset frame counter (กัน counter desync)
+                new_ip = finder.down(ip)          # ไม่บล็อก — หาจอใน thread แยก, ได้ IP ใหม่ = จอย้ายแล้ว
+                if new_ip:
+                    ip = new_ip
+                if new_ip or pixoo is None or fails >= PUSH_FAIL_RECONNECT:
+                    fresh = connect(ip)           # สร้างใหม่ = reconnect + reset frame counter (กัน counter desync)
+                    if fresh or new_ip:
+                        pixoo = fresh             # ย้าย IP แล้วต่อไม่ติด → None ดีกว่าถือ object ที่ชี้ IP เก่า
+                    if fresh:
                         fails = 0
-                        print("pixoo reconnected")
-                    except Exception as e2:
-                        print("pixoo reconnect failed:", e2)   # ยังหลุดอยู่ — รอบหน้าค่อยลองใหม่
+                        print("pixoo reconnected", ip, flush=True)
+                        if new_ip:
+                            break                 # จอพร้อมแล้ว ไม่ต้องรอ REFRESH
                 time.sleep(REFRESH)
                 break
             phase += 1

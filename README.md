@@ -11,7 +11,7 @@ flight watcher, and Pixoo 64 status display.
 |---|---|
 | `watchdog/` | `fr24-watchdog.sh` — เช็ค data-flow จริง (port 30003), restart → uhubctl USB power-cycle → Telegram + healthchecks.io |
 | `flightwatch/` | `flight_watcher.py` — THA inbound VTBS, ETA<=30m → Telegram + SQLite · `adsb_view.py` — ตารางเครื่องบินสด |
-| `pixoo/` | `renderer.py` / `pages.py` / `main.py` — จอสถานะ Pixoo 64 (ต้องมี PixelOperator*.ttf) |
+| `pixoo/` | `renderer.py` / `pages.py` / `main.py` — จอสถานะ Pixoo 64 (ต้องมี PixelOperator*.ttf) · `finder.py` — หาจอเองเมื่อ IP เปลี่ยน |
 | `weather/` | `weather_fetch.py` — พยากรณ์อากาศบ้าน + ปลายทางเที่ยวบินถัดไป (TMD / Open-Meteo) → หน้า `WX` |
 | `systemd/` | unit files ของทุก service |
 
@@ -339,4 +339,20 @@ python3 flightwatch/flight_watcher.py   # ดู THA inbound + ETA
 ## Config ที่ปรับได้
 
 - `flight_watcher.py`: `DEST_LAT/LON` (VTBS → OPC), `ETA_ALERT_MIN`, `WATCH_PREFIX`
-- `pixoo/main.py`: `PIXOO_IP`, `STATUS_F`
+- `pixoo/main.py`: `PIXOO_IP` (ตั้งใน `/etc/fr24-watchdog.env`), `STATUS_F`
+
+## จอ Pixoo ได้ IP ใหม่
+
+ไม่ต้องแก้อะไร: ส่งภาพไม่ได้ครบ 1 นาที Pi จะหาจอในวงแลนเองแล้วย้ายไป IP ใหม่ (รวมราว 1.5 นาที; ถ้าจอหายไปนาน
+รอบค้นหาห่างสุด 10 นาที). `PIXOO_IP` ยังเป็น IP ที่ลองก่อนเสมอ. จอกับ Pi ต้องอยู่วงแลนเดียวกัน
+(ไม่ใช่ guest WiFi / AP isolation). ทางที่ดีที่สุดยังเป็นการจอง IP ที่เราเตอร์.
+
+```bash
+python3 ~/adsb-station/pixoo/finder.py          # ดูว่า Pi หาจอเจอมั้ย (อ่านอย่างเดียว ไม่แตะจอ)
+cat /run/pixoo/status.json                      # IP ที่ใช้อยู่ + เวลาที่ส่งภาพสำเร็จล่าสุด
+journalctl -u pixoo --since -10min | grep finder
+```
+
+- เจอหลายจอแล้วชี้ไม่ได้ว่าตัวไหน → ไม่ส่งภาพไปจอใดเลย ให้ตั้ง `PIXOO_IP` แล้ว `sudo systemctl restart pixoo`
+- ทดสอบทั้งเส้นทาง: ตั้ง `PIXOO_IP` เป็น IP ที่ไม่มีใครใช้, ลบ `~/pixoo_last.json`, restart pixoo → ภาพต้องกลับมาเองใน ~2 นาที
+  (ปิด-เปิดไฟจออย่างเดียวอาจได้ IP เดิม ซึ่งไม่ได้ทดสอบการค้นหา)
