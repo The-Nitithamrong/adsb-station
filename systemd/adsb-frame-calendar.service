@@ -1,0 +1,16 @@
+[Unit]
+Description=Draw the calendar and send it to Samsung The Frame (Art Mode)
+After=network-online.target
+Wants=network-online.target
+# autoupdate เปิด timer ใหม่ให้เองทันทีที่ merge — ยังไม่ติดตั้ง venv = ข้ามเงียบ ๆ ไม่ใช่ fail ทุก 30 นาที
+ConditionPathExists=/home/arin/frame-tv-venv/bin/python
+
+[Service]
+Type=oneshot
+User=arin
+# GCAL_ICS_URL, TG_API, TG_CHAT — systemd อ่านในฐานะ root (ไฟล์เป็น chmod 600)
+EnvironmentFile=/etc/fr24-watchdog.env
+ExecStart=/home/arin/frame-tv-venv/bin/python /home/arin/adsb-station/frame/frame_calendar.py sync
+# ทีวีที่ตอบแต่ไม่จบงาน ห้ามค้างจนรอบถัดไปไม่ได้เริ่ม
+TimeoutStartSec=5min
+Nice=10

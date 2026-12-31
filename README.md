@@ -13,6 +13,7 @@ flight watcher, and Pixoo 64 status display.
 | `flightwatch/` | `flight_watcher.py` — THA inbound VTBS, ETA<=30m → Telegram + SQLite · `adsb_view.py` — ตารางเครื่องบินสด |
 | `pixoo/` | `renderer.py` / `pages.py` / `main.py` — จอสถานะ Pixoo 64 (ต้องมี PixelOperator*.ttf) · `finder.py` — หาจอเองเมื่อ IP เปลี่ยน |
 | `weather/` | `weather_fetch.py` — พยากรณ์อากาศบ้าน + ปลายทางเที่ยวบินถัดไป (TMD / Open-Meteo) → หน้า `WX` |
+| `frame/` | `frame_calendar.py` — วาดปฏิทินเดือนแล้วส่งขึ้นโหมดภาพศิลปะของ Samsung The Frame (ติดตั้ง: [frame/README.md](frame/README.md)) |
 | `systemd/` | unit files ของทุก service |
 
 ## Deploy (บน Pi — ครั้งเดียว)

@@ -14,6 +14,8 @@ STATUS_F = "/run/fr24-watchdog/status.json"
 STALE_SEC = 20 * 60          # status.json เก่ากว่านี้ = watchdog ไม่เดิน → stale
 PIXOO_F = "/run/pixoo/status.json"   # pixoo/main.py ประทับเวลาทุกครั้งที่ push สำเร็จ
 PIXOO_FRESH_SEC = 10 * 60    # จอเขียนทุก ~30 วิ → เกิน 10 นาที = หยุดจริง (เผื่อช่วงกำลังรีสตาร์ต)
+FRAME_F = "/home/arin/frame_tv_state.json"   # frame/frame_calendar.py — ok_ts = ครั้งล่าสุดที่รูปบนทีวีตรงกับปฏิทิน
+FRAME_FRESH_SEC = 26 * 3600  # รูปต้องเปลี่ยนทุกเช้า (ตี 5) → digest 09:00 ต้องเห็นของวันนี้ เผื่อเริ่มวันช้า
 _THR = [(0x1, "undervoltage"), (0x4, "throttled"), (0x2, "freq-capped"), (0x8, "soft-temp")]
 FEED_EMOJI = {"ok": "✅", "recovering": "⚠️", "dead": "🔴", "stale": "❓"}
 
@@ -123,6 +125,7 @@ def build_message():
     thr_str = ("⚡ok" if thr == "ok" else f"⚠️ {thr}") if thr is not None else "⚡?"
     host = socket.gethostname()
     pixoo_line = f"\n{pixoo_status()}"
+    frame_line = frame_status()
     fan_line = ""
     try:
         import fan_stats
@@ -139,6 +142,7 @@ def build_message():
         f"🖥 Pi: up {fmt_uptime(up)} · {tstr} · {thr_str}\n"
         f"📊 load {read_load()} · disk {read_disk_pct()} · RAM {read_mem_free()} ว่าง"
         f"{pixoo_line}"
+        f"{frame_line}"
         f"{fan_line}"
     )
 
@@ -158,6 +162,25 @@ def pixoo_status():
     if age <= PIXOO_FRESH_SEC:
         return f"🖼 จอ: ok ({d.get('ip', '?')})"
     return f"⚠️ 🖼 จอ: เงียบมา {fmt_uptime(age)} — เช็ค pixoo.service / IP จอ"
+
+
+def frame_status():
+    """บรรทัดปฏิทินบน The Frame. ว่างเปล่าถ้ายังไม่เคยจับคู่ทีวี — นอกนั้นรายงานทุกวันเหมือนบรรทัดจอ."""
+    try:
+        with open(FRAME_F) as f:
+            d = json.load(f)
+    except FileNotFoundError:
+        return ""
+    except (OSError, ValueError):
+        return "\n⚠️ 🗓 The Frame: อ่านสถานะไม่ได้"
+    if d.get("paused"):
+        return "\n🗓 The Frame: พักอยู่ (สั่ง on เพื่อส่งต่อ)"
+    if not d.get("ok_ts"):
+        return "\n⚠️ 🗓 The Frame: ยังไม่เคยส่งปฏิทินสำเร็จ"
+    age = _time.time() - d["ok_ts"]
+    if age <= FRAME_FRESH_SEC and not d.get("fail"):
+        return "\n🗓 The Frame: ok"
+    return f"\n⚠️ 🗓 The Frame: ปฏิทินไม่อัปเดตมา {fmt_uptime(age)}"
 
 
 def send(text):
