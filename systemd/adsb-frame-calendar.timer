@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh the calendar on The Frame every 30 min (sends only when something changed)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=30min
+OnUnitInactiveSec=30min
+
+[Install]
+WantedBy=timers.target

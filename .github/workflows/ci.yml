@@ -21,8 +21,12 @@ jobs:
       - name: Compile all Python (catch syntax errors)
         run: python -m py_compile $(git ls-files '*.py')
 
-      # stdlib only — the display and the pixoo/requests/PIL libs are simulated.
-      - name: Unit tests (display auto-find)
+      # The Pixoo tests are stdlib only (display and libs simulated). The Frame TV tests run the real
+      # samsungtvws library against a simulated TV; without these packages they skip themselves.
+      - name: Install Frame TV calendar dependencies
+        run: python -m pip install -r frame/requirements.txt
+
+      - name: Unit tests (simulated displays)
         run: python -m unittest discover -s tests
 
       - name: Check shell scripts (bash -n)
