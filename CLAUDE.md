@@ -310,6 +310,19 @@ Raspberry Pi 5 ADS-B ground station (Bangkok, Khlong Sam Wa). Three jobs:
   `weather/build_airports.py` from OurAirports (public domain); unknown IATA → logged, row shows `--`.
   `.github/workflows/weather-probe.yml` runs `--probe` with repo secret `TMD_TOKEN` (push to weather/ or manual)
   — the GitHub secret does NOT reach the Pi; the Pi needs `TMD_TOKEN` in /etc/fr24-watchdog.env too.
+- `frame/` (+ `systemd/adsb-frame-calendar.{service,timer}`, every 30 min) — OPTIONAL: month calendar as a 4K
+  picture in Samsung The Frame's Art Mode. `frame_roster.py` (ICS → bars; a trip = all legs from leaving BKK to landing
+  back, sign-in the evening before counts as that day), `draw.py`, `tv.py` (ONLY file that knows the library),
+  `frame_calendar.py` (CLI + sync). Install and behaviour: `frame/README.md`. NOT stdlib: runs from its own venv
+  `/home/arin/frame-tv-venv`; the unit has `ConditionPathExists` on it because autoupdate enables new timers by itself.
+  Rules that must hold:
+  - NEVER delete a picture unless its id is in our state file AND its date+size still match — TVs can reuse an id
+    for a family photo. Upload + see it in the list first, delete the old one after.
+  - Never write "today" on the picture: it may stay up for days. The black circle = the day it was drawn.
+  - An event that cannot be read RAISES (→ alert); skipping it would show a busy day as free.
+  - Every run matches the TV's own device id before sending; an address alone may be another TV after a move.
+  - Don't trust REST `PowerState` (2025 says "standby" while showing art).
+  State/token: `/home/arin/frame_tv_{state.json,token.txt}` — Pi only, never commit. Tests use invented rosters only.
 - `systemd/*` — unit files for each service.
 - `ha/mqtt_publish.py` (+ `systemd/adsb-ha-mqtt.{service,timer}`, `deploy/homeassistant/`) — OPTIONAL:
   publishes /run status+inbound to MQTT with Home Assistant discovery (retained config + state) every

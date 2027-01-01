@@ -1,0 +1,4 @@
+# ติดตั้งใน venv แยก (ดู frame/README.md) — ไม่แตะ python ของระบบ
+samsungtvws==3.0.7
+Pillow>=11,<14
+python-dateutil>=2.9,<5
