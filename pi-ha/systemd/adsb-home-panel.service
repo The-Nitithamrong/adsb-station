@@ -1,0 +1,26 @@
+[Unit]
+Description=home-panel (Pi#2 — แอปสมาร์ตโฮมสำหรับจอทัชติดผนัง)
+After=network-online.target
+Wants=network-online.target
+# autoupdate เปิด service ใหม่ให้เอง: ถ้ายังไม่ได้ตั้งค่า ให้ข้ามเงียบๆ ไม่ใช่วนพัง
+ConditionPathExists=/etc/home-panel.json
+ConditionPathExists=/etc/home-panel.env
+
+[Service]
+Type=simple
+User=arin
+Environment=PYTHONUNBUFFERED=1
+# กุญแจ HA, ลิงก์ปฏิทินลับ, PIN (แบบ hash) — อยู่ในไฟล์นี้บน Pi เท่านั้น ห้ามคอมมิต
+EnvironmentFile=/etc/home-panel.env
+ExecStart=/usr/bin/python3 /home/arin/adsb-station/pi-ha/home-panel/server.py
+StateDirectory=home-panel
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

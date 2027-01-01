@@ -1,0 +1,172 @@
+{
+  "rooms": [
+    {
+      "name": "Living room",
+      "items": [
+        {
+          "entity": "light.example_living_room_ceiling",
+          "name": "Ceiling"
+        },
+        {
+          "entity": "light.example_living_room_lamp",
+          "name": "Floor lamp"
+        },
+        {
+          "entity": "fan.example_living_room_fan",
+          "name": "Fan"
+        }
+      ]
+    },
+    {
+      "name": "Dining room",
+      "items": [
+        {
+          "entity": "light.example_dining_room_ceiling",
+          "name": "Ceiling"
+        },
+        {
+          "entity": "light.example_dining_room_table",
+          "name": "Table light"
+        }
+      ]
+    },
+    {
+      "name": "Study",
+      "items": [
+        {
+          "entity": "light.example_study_ceiling",
+          "name": "Ceiling"
+        },
+        {
+          "entity": "switch.example_study_pixoo",
+          "name": "Pixoo display"
+        }
+      ]
+    },
+    {
+      "name": "Main bedroom",
+      "items": [
+        {
+          "entity": "light.example_main_bedroom_ceiling",
+          "name": "Ceiling"
+        },
+        {
+          "entity": "light.example_main_bedroom_bedside",
+          "name": "Bedside"
+        }
+      ]
+    },
+    {
+      "name": "Small bedroom",
+      "items": [
+        {
+          "entity": "light.example_small_bedroom_ceiling",
+          "name": "Ceiling"
+        },
+        {
+          "entity": "light.example_small_bedroom_night",
+          "name": "Night light"
+        }
+      ]
+    },
+    {
+      "name": "Outside",
+      "items": [
+        {
+          "entity": "light.example_outside_fence",
+          "name": "Fence"
+        },
+        {
+          "entity": "light.example_outside_carport",
+          "name": "Carport"
+        }
+      ]
+    }
+  ],
+  "quick": [
+    "light.example_living_room_ceiling",
+    "light.example_dining_room_ceiling",
+    "light.example_study_ceiling",
+    "light.example_outside_fence"
+  ],
+  "air": [
+    {
+      "room": "Living room",
+      "temperature": "sensor.example_living_room_temperature",
+      "humidity": "sensor.example_living_room_humidity",
+      "co2": "sensor.example_living_room_co2",
+      "pm25": "sensor.example_living_room_pm25"
+    },
+    {
+      "room": "Dining room",
+      "temperature": "sensor.example_dining_room_temperature",
+      "humidity": "sensor.example_dining_room_humidity",
+      "co2": "sensor.example_dining_room_co2",
+      "pm25": "sensor.example_dining_room_pm25"
+    },
+    {
+      "room": "Study",
+      "temperature": "sensor.example_study_temperature",
+      "humidity": "sensor.example_study_humidity",
+      "co2": "sensor.example_study_co2",
+      "pm25": "sensor.example_study_pm25"
+    },
+    {
+      "room": "Main bedroom",
+      "temperature": "sensor.example_main_bedroom_temperature",
+      "humidity": "sensor.example_main_bedroom_humidity",
+      "co2": "sensor.example_main_bedroom_co2",
+      "pm25": "sensor.example_main_bedroom_pm25"
+    },
+    {
+      "room": "Small bedroom",
+      "temperature": "sensor.example_small_bedroom_temperature",
+      "humidity": "sensor.example_small_bedroom_humidity",
+      "co2": "sensor.example_small_bedroom_co2",
+      "pm25": "sensor.example_small_bedroom_pm25"
+    }
+  ],
+  "weather": "weather.example_home",
+  "gate": {
+    "cover": "cover.example_gate",
+    "camera": "camera.example_gate",
+    "events": [
+      {
+        "name": "Last car",
+        "entity": "sensor.example_gate_last_car"
+      },
+      {
+        "name": "Last person",
+        "entity": "sensor.example_gate_last_person"
+      },
+      {
+        "name": "Last unknown",
+        "entity": "sensor.example_gate_last_unknown"
+      }
+    ]
+  },
+  "system": [
+    {
+      "name": "Aircraft receiver",
+      "entity": "sensor.example_feeder_health",
+      "ok": [
+        "ok"
+      ]
+    },
+    {
+      "name": "Pixoo display",
+      "entity": "binary_sensor.example_pixoo",
+      "ok": [
+        "on"
+      ]
+    }
+  ],
+  "sky": {
+    "flight": "sensor.example_tha_inbound",
+    "eta": "sensor.example_tha_eta",
+    "distance": "sensor.example_tha_distance",
+    "count": "sensor.example_aircraft_received",
+    "aircraft_url": "",
+    "home": []
+  }
+}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="day">
+<nav aria-label="Pages">
+<button data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20h-6v-6H9v6H3z"/></svg>Home</button>
+<button data-go="calendar"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5"/></svg>Calendar</button>
+<button data-go="rooms"><svg viewBox="0 0 24 24"><path d="M9 17c0-2.5-3-4-3-7.5a6 6 0 0 1 12 0c0 3.5-3 5-3 7.5zM10 21h4"/></svg>Rooms</button>
+<button data-go="air"><svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/></svg>Air</button>
+<button data-go="gate"><svg viewBox="0 0 24 24"><path d="M3 8h12v9H3zM15 11l6-3v9l-6-3"/></svg>Gate</button>
+<button data-go="aircraft"><svg viewBox="0 0 24 24"><path d="M12 3c1 0 1.5 1.2 1.5 3v3.5L21 14v2l-7.5-2v4l2 1.5V21L12 20l-3.5 1v-1.5l2-1.5v-4L3 16v-2l7.5-4.5V6c0-1.800.5-3 1.5-3z"/></svg>Aircraft</button>
+<span class="grow"></span>
+<button id="theme" class="soft">Night</button>
+<button id="hide" class="dark"><svg viewBox="0 0 24 24"><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg>Hide</button>
+</nav>
+<main id="main" aria-live="off"></main>
+<div id="alert" role="status" hidden></div>
+<div id="modal" hidden></div>
+<button id="idle" aria-label="Touch to open the screen" hidden></button>
+<script src="/app.js"></script>
+</body>
+</html>

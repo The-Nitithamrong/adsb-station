@@ -67,4 +67,9 @@ fi
 if grep -qE '^(pi-ha/peer-watchdog/|shared/)' <<<"$CHANGED"; then
     systemctl restart peer-watchdog && log "restarted peer-watchdog"
 fi
+
+# ---- restart home-panel (แอปจอทัช) เมื่อโค้ดเปลี่ยน — try-restart: ไม่ได้เปิดใช้อยู่ก็ไม่ไปเปิดให้ ----
+if grep -qE '^(pi-ha/home-panel/|shared/pylib/roster\.py)' <<<"$CHANGED"; then
+    systemctl try-restart adsb-home-panel && log "restarted adsb-home-panel"
+fi
 exit 0
